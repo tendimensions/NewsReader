@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Fixed the feed going blank with no signal. Fetch failures are swallowed at every layer, so an offline refresh came back as a successful empty list and replaced the stories on screen, even though the offline cache was intact until the next launch. An empty result now leaves the cached stories showing.
+- Added an optional daily download at 7am (Settings, Android and iOS). A background task fetches the latest 50 stories and the app merges them into the offline cache at the next launch, so there is something to read in a waiting room. It runs only with a network connection. Android runs it close to 7am; iOS chooses its own time and may run it later or skip a day. It is off by default.
+
+---
+
 ## 0.3.0
 
 - Fixed Atom feeds silently returning zero articles whenever an entry had a `<published>` tag (most do). Two bugs compounded: `webfeed` returns `AtomItem.published` as a raw unparsed string (unlike `.updated`, which it does parse), so assigning it to `Article.publishedAt` threw a `TypeError` for every entry; and a `.firstOrNull` call elsewhere in the same parser resolved to a `NoSuchMethodError` at runtime despite analyzing cleanly, because nothing in the file actually imported the extension providing it. Both exceptions were swallowed by a bare `catch { continue; }`, so the feed fetch reported success with zero articles instead of an error - it looked like a healthy feed with no content, not a bug.

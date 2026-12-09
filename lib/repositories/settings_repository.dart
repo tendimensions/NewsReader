@@ -35,4 +35,10 @@ class SettingsRepository {
         url.trim().isEmpty ? AppSettings.defaultVaultServerUrl : url.trim();
     await _box.put(_settingsKey, s);
   }
+
+  Future<void> setDailyPrefetchEnabled(bool enabled) async {
+    final s = settings;
+    s.dailyPrefetchEnabled = enabled;
+    await _box.put(_settingsKey, s);
+  }
 }

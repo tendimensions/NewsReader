@@ -19,6 +19,7 @@ import 'repositories/settings_repository.dart';
 import 'repositories/article_state_repository.dart';
 import 'repositories/vault_outbox_repository.dart';
 import 'screens/feed_screen.dart';
+import 'services/background_prefetch.dart';
 
 void main() {
   runZonedGuarded(
@@ -77,6 +78,20 @@ Future<void> _initializeAndRun() async {
   await _tryInit(settingsRepo.init, ['settings']);
   await _tryInit(articleStateRepo.init, ['read_articles', 'deleted_articles']);
   await _tryInit(vaultOutboxRepo.init, ['vault_outbox']);
+
+  // Pick up stories the 7am background task downloaded, then make sure the
+  // daily task is scheduled (or cancelled). Neither may block startup.
+  try {
+    final imported = await BackgroundPrefetch.importPrefetched(articleCacheRepo);
+    debugPrint('[main] Imported $imported prefetched articles');
+    await BackgroundPrefetch.initialize();
+    await BackgroundPrefetch.sync(
+      enabled: settingsRepo.settings.dailyPrefetchEnabled,
+      reset: false,
+    );
+  } catch (e) {
+    debugPrint('[main] Daily prefetch setup failed: $e');
+  }
 
   runApp(
     ProviderScope(

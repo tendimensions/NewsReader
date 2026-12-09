@@ -160,6 +160,8 @@ class ArticlesNotifier extends AsyncNotifier<List<Article>> {
         debugPrint(
           '[ArticlesNotifier] Background fetch complete: ${articles.length} articles',
         );
+        // Offline fetches return [] rather than throwing; keep showing the cache.
+        if (articles.isEmpty && cached.isNotEmpty) return;
         await cacheRepo.cacheArticles(articles);
         if (cancelled) return;
         final bookmarksRepo = ref.read(bookmarksRepositoryProvider);
@@ -192,6 +194,12 @@ class ArticlesNotifier extends AsyncNotifier<List<Article>> {
     state = const AsyncLoading();
     try {
       final articles = await aggregator.fetchArticles(limit: _limit);
+      // Offline fetches return [] rather than throwing; keep showing the cache.
+      final existing = cacheRepo.getAll();
+      if (articles.isEmpty && existing.isNotEmpty) {
+        state = AsyncData(existing);
+        return;
+      }
       await cacheRepo.cacheArticles(articles);
       final bookmarksRepo = ref.read(bookmarksRepositoryProvider);
       final liveIds = {
