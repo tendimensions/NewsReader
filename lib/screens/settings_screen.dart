@@ -6,6 +6,7 @@ import '../providers/theme_provider.dart';
 import '../providers/feed_provider.dart';
 import '../providers/repositories_provider.dart';
 import '../providers/vault_provider.dart';
+import '../services/background_prefetch.dart';
 import '../services/news_sources/rss_news_source.dart';
 import 'feed_discovery_screen.dart';
 
@@ -97,6 +98,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
 
           const Divider(),
+
+          if (BackgroundPrefetch.supported) ...[
+            SwitchListTile(
+              title: const Text('Download stories daily at 7am'),
+              subtitle: const Text(
+                  'Saves the latest 50 stories in the background so you can '
+                  'read them without a signal. iOS decides the exact time, so '
+                  'it may run later or skip a day.'),
+              value: ref.read(settingsRepositoryProvider).settings
+                  .dailyPrefetchEnabled,
+              onChanged: (enabled) async {
+                final repo = ref.read(settingsRepositoryProvider);
+                await repo.setDailyPrefetchEnabled(enabled);
+                await BackgroundPrefetch.sync(enabled: enabled);
+                if (!mounted) return;
+                setState(() {});
+              },
+            ),
+            const Divider(),
+          ],
 
           // Vault sync section
           Padding(

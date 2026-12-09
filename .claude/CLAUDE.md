@@ -60,7 +60,7 @@ Building (see [flutter/SKILL.md](flutter/SKILL.md) for CI details): `flutter bui
 ### Persistence (Hive)
 - **Bookmarks**: Save articles for later reading
 - **Offline cache**: Headlines + summaries cached for offline browsing
-- **Settings**: Theme preference, feed configuration (enabled/disabled feeds, custom feed URLs)
+- **Settings**: Theme preference, feed configuration (enabled/disabled feeds, custom feed URLs), daily prefetch toggle
 
 ### Vault Sync
 
@@ -136,6 +136,7 @@ lib/
 ├── services/
 │   ├── news_aggregator_service.dart       # Aggregator with deduplication strategies
 │   ├── vault_client.dart                  # Minimal MCP Streamable HTTP client
+│   ├── background_prefetch.dart           # Daily 7am background download (workmanager)
 │   ├── feed_discovery_service.dart        # Autodiscovers feed URLs from a site's HTML <link> tags
 │   ├── topic_classifier.dart              # Buckets an article into a topic (RSS categories, then keyword fallback)
 │   └── news_sources/
@@ -177,6 +178,13 @@ Current intentional dependencies in `ArticlesNotifier.build()`:
 
 - **`loadMore()`** increases the window by 50 and re-fetches, without going through `AsyncLoading` (same discipline as the background-fetch pattern above — replacing state with `AsyncLoading` mid-scroll would unmount the `ListView`). `FeedScreen` shows this as a "Load 50 more" footer, and it returns `false` once a larger window stops yielding more articles. The real ceiling is the sum of each enabled feed's own configured "Articles to fetch" limit — raising the window past that sum has nothing further to fetch.
 - **`singleFeedArticlesProvider`** (a `FutureProvider.family<List<Article>, String>` keyed by feed name) fetches one feed directly via its own `RssNewsSource`, bypassing both the combined cap and that feed's configured per-feed limit. `FeedScreen` switches to this provider whenever `feedFilterProvider` is set (via Settings' per-feed tap, or the "Filter by feed" option in the Group & Sort sheet) — filtering the already-capped `articlesProvider` list client-side would silently return nothing for a feed that got squeezed out.
+
+### Offline Behavior and the Article Cache
+
+- **Fetch errors are swallowed at every layer.** `RssNewsSource` catches per-feed failures and returns `[]`, and `NewsAggregatorService` catches per-source failures and returns `[]`. With no connectivity, `fetchArticles()` therefore *succeeds with an empty list* rather than throwing. `ArticlesNotifier`'s `catch` branches (which fall back to cached data) only fire on unexpected exceptions, not on being offline. Any code that assigns `state = AsyncData(articles)` after a fetch must check for an empty result first, or it blanks the feed even though the Hive cache is intact.
+- **`ArticleCacheRepository.cacheArticles()` merges, never replaces.** It upserts by article id and trims to the newest 200 by `publishedAt`. A failed or empty fetch leaves the cache untouched; stories only age out when newer ones push them past the cap.
+- **`ArticlesNotifier.build()` returns the cache immediately** and fetches in a `Future.microtask`, so cached articles are what the user sees first on every launch.
+- **Daily 7am prefetch (Android + iOS only)** lives in [lib/services/background_prefetch.dart](../lib/services/background_prefetch.dart), built on `workmanager`. The task runs in its own isolate, and Hive is not safe to write from two isolates, so the task never writes `article_cache`. It writes to a separate `prefetch_inbox` box, and `main.dart` drains that into the cache at startup (`importPrefetched`) before scheduling. Keep that split if you extend it. The task identifier must match in three places: `BackgroundPrefetch.taskId`, `AppDelegate.swift`, and `BGTaskSchedulerPermittedIdentifiers` in `Info.plist`. iOS decides when the task actually runs, so 7am is a hint there. Desktop has no equivalent; `BackgroundPrefetch.supported` gates it.
 
 ## Important Notes
 

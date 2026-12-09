@@ -36,10 +36,16 @@ class AppSettings extends HiveObject {
   @HiveField(2, defaultValue: defaultVaultServerUrl)
   String vaultServerUrl;
 
+  /// Download the latest stories once a day around 7am, so there is something
+  /// to read without a connection. Android and iOS only.
+  @HiveField(3, defaultValue: false)
+  bool dailyPrefetchEnabled;
+
   AppSettings({
     this.themePreference = ThemePreference.system,
     this.vaultSyncEnabled = false,
     this.vaultServerUrl = defaultVaultServerUrl,
+    this.dailyPrefetchEnabled = false,
   });
 
   static const String defaultVaultServerUrl = 'https://mcp.tendimensions.com/mcp';
