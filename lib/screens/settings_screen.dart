@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import '../models/app_settings.dart';
 import '../models/feed_config.dart';
 import '../providers/theme_provider.dart';
@@ -9,6 +10,11 @@ import '../providers/vault_provider.dart';
 import '../services/background_prefetch.dart';
 import '../services/news_sources/rss_news_source.dart';
 import 'feed_discovery_screen.dart';
+
+/// The version and build number from pubspec.yaml, read from the platform.
+final _appVersionProvider = FutureProvider<PackageInfo>(
+  (ref) => PackageInfo.fromPlatform(),
+);
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -160,6 +166,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           // All feeds in one unified list
           ...feeds.map(
             (feed) => _buildFeedTile(feed, feedsNotifier, theme),
+          ),
+
+          const Divider(),
+          ListTile(
+            title: const Text('Version'),
+            subtitle: Text(ref.watch(_appVersionProvider).maybeWhen(
+                  data: (info) => '${info.version} (build ${info.buildNumber})',
+                  orElse: () => '',
+                )),
           ),
 
           const SizedBox(height: 32),
