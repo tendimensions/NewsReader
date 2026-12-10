@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1
+
+- Settings now shows the app version and build number at the bottom, so you can tell which build is installed.
+
+---
+
 ## 0.4.0
 
 - Fixed the feed going blank with no signal. Fetch failures are swallowed at every layer, so an offline refresh came back as a successful empty list and replaced the stories on screen, even though the offline cache was intact until the next launch. An empty result now leaves the cached stories showing.
