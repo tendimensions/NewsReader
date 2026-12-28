@@ -209,8 +209,16 @@ class NewsAggregatorService {
     final map = <String, Article>{};
 
     for (final article in articles) {
-      final normalizedUrl = _normalizeUrl(article.url);
-      
+      var normalizedUrl = _normalizeUrl(article.url);
+
+      // Within one feed, links that differ after the # are separate posts:
+      // some blogs tell the day's posts apart by nothing else.
+      final sameAddress = map[normalizedUrl];
+      if (sameAddress != null &&
+          sameAddress.sourceName == article.sourceName &&
+          _fragment(sameAddress.url) != _fragment(article.url)) {
+        normalizedUrl = '$normalizedUrl#${_fragment(article.url)}';
+      }
       if (map.containsKey(normalizedUrl)) {
         // Merge with existing article
         final existing = map[normalizedUrl]!;
@@ -308,6 +316,8 @@ class NewsAggregatorService {
     // Second pass: remove similar titles and merge sources
     return _deduplicateByTitleSimilarity(urlDeduplicated);
   }
+
+  String _fragment(String url) => Uri.tryParse(url)?.fragment ?? '';
 
   /// Normalize URL for comparison (remove query params, fragments, etc.)
   String _normalizeUrl(String url) {

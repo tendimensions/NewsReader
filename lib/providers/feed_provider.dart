@@ -6,52 +6,67 @@ import '../repositories/feed_config_repository.dart';
 import '../services/news_aggregator_service.dart';
 import '../services/news_sources/rss_news_source.dart';
 import 'article_state_provider.dart';
+import 'feed_sync_provider.dart';
 import 'repositories_provider.dart';
 
 /// Provides the list of feed configurations
 final feedConfigsProvider =
     StateNotifierProvider<FeedConfigNotifier, List<FeedConfig>>((ref) {
       final repo = ref.watch(feedConfigRepositoryProvider);
-      return FeedConfigNotifier(repo);
+      return FeedConfigNotifier(
+        repo,
+        onEdited: () => ref.read(feedSyncProvider.notifier).sync(),
+      );
     });
 
 class FeedConfigNotifier extends StateNotifier<List<FeedConfig>> {
   final FeedConfigRepository _repo;
+  final void Function()? _onEdited;
+  String _signature;
 
-  FeedConfigNotifier(FeedConfigRepository repo)
+  FeedConfigNotifier(FeedConfigRepository repo, {void Function()? onEdited})
     : _repo = repo,
+      _onEdited = onEdited,
+      _signature = _sign(repo.getAll()),
       super(repo.getAll());
 
-  Future<void> addFeed(String url, String name, {int articleLimit = 5}) async {
-    final feed = FeedConfig(url: url, name: name, articleLimit: articleLimit);
-    await _repo.addFeed(feed);
-    state = _repo.getAll();
+  static String _sign(List<FeedConfig> feeds) =>
+      feeds.map((f) => f.signature).join('\n');
+
+  /// Picks up changes made to the repository elsewhere. State is replaced only
+  /// if something differs, because a new state refetches every article.
+  void reload() {
+    final feeds = _repo.getAll();
+    final signature = _sign(feeds);
+    if (signature == _signature) return;
+    _signature = signature;
+    state = feeds;
   }
 
-  Future<void> removeFeed(String url) async {
-    await _repo.removeFeed(url);
+  Future<void> _edit(Future<void> Function() change) async {
+    await change();
     state = _repo.getAll();
+    _signature = _sign(state);
+    _onEdited?.call();
   }
+
+  Future<void> addFeed(String url, String name, {int articleLimit = 5}) =>
+      _edit(() => _repo.addFeed(
+          FeedConfig(url: url, name: name, articleLimit: articleLimit)));
+
+  Future<void> removeFeed(String url) => _edit(() => _repo.removeFeed(url));
 
   Future<void> updateFeed(
     String oldUrl,
     String newUrl,
     String newName,
     int articleLimit,
-  ) async {
-    await _repo.updateFeed(oldUrl, newUrl, newName, articleLimit);
-    state = _repo.getAll();
-  }
+  ) => _edit(() => _repo.updateFeed(oldUrl, newUrl, newName, articleLimit));
 
-  Future<void> toggleFeed(String url, bool enabled) async {
-    await _repo.toggleFeed(url, enabled);
-    state = _repo.getAll();
-  }
+  Future<void> toggleFeed(String url, bool enabled) =>
+      _edit(() => _repo.toggleFeed(url, enabled));
 
-  Future<void> resetToDefaults() async {
-    await _repo.resetToDefaults();
-    state = _repo.getAll();
-  }
+  Future<void> resetToDefaults() => _edit(_repo.resetToDefaults);
 }
 
 /// Builds the aggregator from enabled feed configs

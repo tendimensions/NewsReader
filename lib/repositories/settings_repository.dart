@@ -36,6 +36,19 @@ class SettingsRepository {
     await _box.put(_settingsKey, s);
   }
 
+  Future<void> setFeedSyncEnabled(bool enabled) async {
+    final s = settings;
+    s.feedSyncEnabled = enabled;
+    await _box.put(_settingsKey, s);
+  }
+
+  Future<void> setFeedSynced(String server, DateTime at) async {
+    final s = settings;
+    s.feedSyncedServer = server;
+    s.feedSyncedAt = at;
+    await _box.put(_settingsKey, s);
+  }
+
   Future<void> setDailyPrefetchEnabled(bool enabled) async {
     final s = settings;
     s.dailyPrefetchEnabled = enabled;

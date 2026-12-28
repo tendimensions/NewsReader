@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+- Optional feed sync with an MCP server (Settings, off by default). Feeds added, edited or removed on the server show up in the app, and the other way round.
+- Posts published without a title are now shown, using their first words as the headline. They were skipped before.
+- Posts in one feed whose links differ only after the `#` are no longer merged as duplicates.
+- A removed built-in feed now stays removed. It used to come back at the next launch.
+
+---
+
 ## 0.4.1
 
 - Settings now shows the app version and build number at the bottom, so you can tell which build is installed.

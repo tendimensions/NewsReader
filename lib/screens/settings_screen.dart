@@ -5,6 +5,7 @@ import '../models/app_settings.dart';
 import '../models/feed_config.dart';
 import '../providers/theme_provider.dart';
 import '../providers/feed_provider.dart';
+import '../providers/feed_sync_provider.dart';
 import '../providers/repositories_provider.dart';
 import '../providers/vault_provider.dart';
 import '../services/background_prefetch.dart';
@@ -125,10 +126,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             const Divider(),
           ],
 
-          // Vault sync section
+          // MCP server section
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Text('Vault Sync',
+            child: Text('MCP Server',
                 style: theme.textTheme.titleSmall?.copyWith(
                     color: theme.colorScheme.primary)),
           ),
@@ -190,10 +191,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     return [
       SwitchListTile(
-        title: const Text('Save bookmarks to vault'),
+        title: const Text('Save bookmarks to MCP server'),
         subtitle: const Text(
-            'Bookmarked articles are also filed in mcp-vault, where they are '
-            'summarised and tagged. Removing a bookmark leaves the vault copy.'),
+            'Bookmarked articles are also saved on the server. Removing a '
+            'bookmark leaves the server copy.'),
         value: settings.vaultSyncEnabled,
         onChanged: (enabled) async {
           await settingsRepo.setVaultSyncEnabled(enabled);
@@ -202,14 +203,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           if (enabled) ref.read(vaultSyncProvider.notifier).drain();
         },
       ),
-      if (settings.vaultSyncEnabled) ...[
+      SwitchListTile(
+        title: const Text('Sync feeds with MCP server'),
+        subtitle: const Text(
+            'Shares this feed list with the server, so changes made there show '
+            'up here and the other way round.'),
+        value: settings.feedSyncEnabled,
+        onChanged: (enabled) async {
+          await settingsRepo.setFeedSyncEnabled(enabled);
+          if (!mounted) return;
+          setState(() {});
+          if (enabled) ref.read(feedSyncProvider.notifier).sync();
+        },
+      ),
+      if (settings.vaultSyncEnabled || settings.feedSyncEnabled) ...[
         ListTile(
           title: const Text('Bearer token'),
           subtitle: Text(_tokenPresent == null
               ? 'Checking…'
               : _tokenPresent!
                   ? 'Stored securely on this device'
-                  : 'Not set — bookmarks cannot be sent'),
+                  : 'Not set — nothing can be sent'),
           trailing: const Icon(Icons.edit, size: 18),
           onTap: _showTokenDialog,
         ),
@@ -219,8 +233,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           trailing: const Icon(Icons.edit, size: 18),
           onTap: () => _showServerUrlDialog(settingsRepo.settings.vaultServerUrl),
         ),
+      ],
+      if (settings.feedSyncEnabled) _buildFeedSyncStatus(settings),
+      if (settings.vaultSyncEnabled) ...[
         ListTile(
-          title: const Text('Pending'),
+          title: const Text('Pending bookmarks'),
           subtitle: Text(sync.lastError != null
               ? 'Last error: ${sync.lastError}'
               : sync.pending == 0
@@ -240,6 +257,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ];
   }
 
+  Widget _buildFeedSyncStatus(AppSettings settings) {
+    final sync = ref.watch(feedSyncProvider);
+    final at = settings.feedSyncedAt;
+    final time = at == null
+        ? null
+        : '${MaterialLocalizations.of(context).formatShortDate(at)} '
+            '${TimeOfDay.fromDateTime(at).format(context)}';
+
+    return ListTile(
+      title: const Text('Feed sync'),
+      subtitle: Text(sync.lastError != null
+          ? 'Last error: ${sync.lastError}'
+          : time == null
+              ? 'Not synced yet'
+              : 'Last synced $time'),
+      trailing: sync.isSyncing
+          ? const SizedBox(
+              width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+          : TextButton(
+              onPressed: () => ref.read(feedSyncProvider.notifier).sync(),
+              child: const Text('Sync now'),
+            ),
+    );
+  }
+
   Future<void> _showTokenDialog() async {
     final controller = TextEditingController();
     final store = ref.read(vaultTokenStoreProvider);
@@ -247,7 +289,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('mcp-vault bearer token'),
+        title: const Text('MCP server bearer token'),
         content: TextField(
           controller: controller,
           obscureText: true,
@@ -281,7 +323,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       await store.write(controller.text.trim());
     }
     await _refreshTokenPresence();
-    if (mounted) ref.read(vaultSyncProvider.notifier).drain();
+    if (mounted) {
+      ref.read(vaultSyncProvider.notifier).drain();
+      ref.read(feedSyncProvider.notifier).sync();
+    }
   }
 
   Future<void> _showServerUrlDialog(String current) async {
@@ -311,7 +356,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     if (ok == true) {
       await settingsRepo.setVaultServerUrl(controller.text);
-      if (mounted) setState(() {});
+      if (mounted) {
+        setState(() {});
+        ref.read(feedSyncProvider.notifier).sync();
+      }
     }
   }
 

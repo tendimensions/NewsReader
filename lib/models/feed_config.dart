@@ -20,13 +20,45 @@ class FeedConfig extends HiveObject {
   @HiveField(4)
   int articleLimit;
 
+  /// Removed feeds stay in the box, so a built-in is not re-added at launch and
+  /// a server can be told about the removal.
+  @HiveField(5, defaultValue: false)
+  final bool removed;
+
+  /// Edited here and not yet sent to the sync server.
+  @HiveField(6, defaultValue: false)
+  bool pending;
+
   FeedConfig({
     required this.url,
     required this.name,
     this.enabled = true,
     this.isBuiltIn = false,
     this.articleLimit = 5,
+    this.removed = false,
+    this.pending = false,
   });
+
+  FeedConfig copyWith({
+    String? url,
+    String? name,
+    bool? enabled,
+    int? articleLimit,
+    bool? removed,
+    bool? pending,
+  }) =>
+      FeedConfig(
+        url: url ?? this.url,
+        name: name ?? this.name,
+        enabled: enabled ?? this.enabled,
+        isBuiltIn: isBuiltIn,
+        articleLimit: articleLimit ?? this.articleLimit,
+        removed: removed ?? this.removed,
+        pending: pending ?? this.pending,
+      );
+
+  /// Everything a user can change. `==` compares only the URL.
+  String get signature => '$url|$name|$enabled|$articleLimit|$removed';
 
   static List<FeedConfig> get defaultFeeds => [
         FeedConfig(

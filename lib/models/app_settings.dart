@@ -41,11 +41,25 @@ class AppSettings extends HiveObject {
   @HiveField(3, defaultValue: false)
   bool dailyPrefetchEnabled;
 
+  /// Keep the feed list in step with the MCP server at [vaultServerUrl].
+  @HiveField(4, defaultValue: false)
+  bool feedSyncEnabled;
+
+  /// The server this device last synced feeds with; empty if none.
+  @HiveField(5, defaultValue: '')
+  String feedSyncedServer;
+
+  @HiveField(6)
+  DateTime? feedSyncedAt;
+
   AppSettings({
     this.themePreference = ThemePreference.system,
     this.vaultSyncEnabled = false,
     this.vaultServerUrl = defaultVaultServerUrl,
     this.dailyPrefetchEnabled = false,
+    this.feedSyncEnabled = false,
+    this.feedSyncedServer = '',
+    this.feedSyncedAt,
   });
 
   static const String defaultVaultServerUrl = 'https://mcp.tendimensions.com/mcp';
