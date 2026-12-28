@@ -137,6 +137,39 @@ class VaultClient {
     return result;
   }
 
+  bool _connected = false;
+
+  Future<List<RemoteFeed>> listFeeds() => _feedTool('feeds_list', const {});
+
+  Future<List<RemoteFeed>> addFeeds(List<RemoteFeed> feeds) =>
+      _feedTool('feeds_add', {
+        'feeds': [
+          for (final f in feeds)
+            {
+              'url': f.url,
+              'name': f.name,
+              'enabled': f.enabled,
+              'limit': f.limit,
+            },
+        ],
+      });
+
+  Future<List<RemoteFeed>> removeFeeds(List<String> urls) =>
+      _feedTool('feeds_remove', {'urls': urls});
+
+  /// All three feed tools answer with the full list.
+  Future<List<RemoteFeed>> _feedTool(
+      String name, Map<String, dynamic> arguments) async {
+    if (!_connected) {
+      await _initialize();
+      _connected = true;
+    }
+    final result = await _callTool(name, arguments);
+    final feeds = _decodeJsonObject(_resultText(result) ?? '')?['feeds'];
+    if (feeds is! List) throw VaultException('$name returned no feed list');
+    return [for (final feed in feeds) RemoteFeed.fromJson(feed)];
+  }
+
   /// Save one bookmark via the server's `save_bookmark` tool.
   ///
   /// [text] is the article body we already hold from the feed. Supplying it
@@ -210,6 +243,39 @@ class VaultClient {
       if (message['id'] == id || message['error'] != null) return message;
     }
     return null;
+  }
+}
+
+/// A feed as the sync server describes it.
+class RemoteFeed {
+  final String url;
+  final String name;
+  final bool enabled;
+  final int limit;
+  final bool removed;
+
+  const RemoteFeed({
+    required this.url,
+    required this.name,
+    this.enabled = true,
+    this.limit = 5,
+    this.removed = false,
+  });
+
+  factory RemoteFeed.fromJson(Object? json) {
+    if (json is! Map || json['url'] is! String) {
+      throw VaultException('malformed feed entry');
+    }
+    final url = json['url'] as String;
+    final name = json['name'];
+    final limit = json['limit'];
+    return RemoteFeed(
+      url: url,
+      name: name is String && name.isNotEmpty ? name : url,
+      enabled: json['enabled'] != false,
+      limit: limit is int ? limit.clamp(1, 50) : 5,
+      removed: json['removed'] == true,
+    );
   }
 }
 

@@ -170,7 +170,9 @@ class RssNewsSource implements INewsSource {
     for (final item in feed.items ?? []) {
       try {
         final url = item.link;
-        final title = item.title;
+        final title = (item.title?.trim().isNotEmpty ?? false)
+            ? decodeHtmlEntities(item.title!)
+            : titleFromText(item.description ?? item.content?.value);
 
         if (url == null || title == null) {
           debugPrint('[RssNewsSource] Skipping item: url=$url, title=$title');
@@ -183,7 +185,7 @@ class RssNewsSource implements INewsSource {
         final rawDescription = item.description;
         articles.add(Article(
           id: id,
-          title: decodeHtmlEntities(title),
+          title: title,
           description: rawDescription != null ? stripHtml(rawDescription) : null,
           content: item.content?.value ?? item.description,
           url: url,
@@ -213,7 +215,9 @@ class RssNewsSource implements INewsSource {
       try {
         final links = entry.links;
         final url = (links != null && links.isNotEmpty) ? links.first.href : null;
-        final title = entry.title;
+        final title = (entry.title?.trim().isNotEmpty ?? false)
+            ? decodeHtmlEntities(entry.title!)
+            : titleFromText(entry.summary ?? entry.content);
 
         if (url == null || title == null) {
           debugPrint('[RssNewsSource] Skipping Atom entry: url=$url, title=$title');
@@ -233,7 +237,7 @@ class RssNewsSource implements INewsSource {
         final rawSummary = entry.summary;
         articles.add(Article(
           id: id,
-          title: decodeHtmlEntities(title),
+          title: title,
           description: rawSummary != null ? stripHtml(rawSummary) : null,
           content: entry.content ?? entry.summary,
           url: url,

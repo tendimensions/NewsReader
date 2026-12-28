@@ -77,6 +77,19 @@ void main() {
       expect(results.length, 1);
     });
 
+    test('keeps posts from one feed that differ only by fragment', () async {
+      final a1 = _article(id: '1', title: 'First', url: 'https://example.com/day.html#a1', sourceName: 'S');
+      final a2 = _article(id: '2', title: 'Second', url: 'https://example.com/day.html#a2', sourceName: 'S');
+
+      final aggregator = NewsAggregatorService(
+        sources: [_StubSource('S', [a1, a2])],
+        deduplicationStrategy: DeduplicationStrategy.url,
+      );
+
+      final results = await aggregator.fetchArticles(limit: 100);
+      expect(results.length, 2);
+    });
+
     test('keeps articles with different URLs distinct', () async {
       final a1 = _article(id: '1', title: 'Article 1', url: 'https://example.com/article-1', sourceName: 'S');
       final a2 = _article(id: '2', title: 'Article 2', url: 'https://example.com/article-2', sourceName: 'S');

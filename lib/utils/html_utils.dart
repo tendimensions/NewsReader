@@ -32,3 +32,14 @@ String stripHtml(String html) {
   final collapsed = stripped.replaceAll(RegExp(r'\s+'), ' ').trim();
   return decodeHtmlEntities(collapsed);
 }
+
+/// A headline for a post published without one: the first words of its text.
+/// Returns null when there is no text to use.
+String? titleFromText(String? html, {int maxLength = 80}) {
+  final text = stripHtml(html ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (text.isEmpty) return null;
+  if (text.length <= maxLength) return text;
+  final cut = text.substring(0, maxLength);
+  final space = cut.lastIndexOf(' ');
+  return '${space > 0 ? cut.substring(0, space) : cut}…';
+}

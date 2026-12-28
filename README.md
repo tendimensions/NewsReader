@@ -16,6 +16,22 @@ A cross-platform news reader built with Flutter. Aggregates articles from multip
 - Material 3 design with system-aware dark mode and manual override
 - Deduplication via URL + title-similarity matching
 
+## Feed sync with an MCP server
+
+Off by default. Under Settings, turn on "Sync feeds with MCP server" and set the server URL (Streamable HTTP) and a bearer token. The server needs three tools. Each answers with the whole list as JSON text:
+
+```json
+{"feeds": [{"url": "https://example.com/feed.xml", "name": "Example", "enabled": true, "limit": 5, "removed": false}]}
+```
+
+| Tool | Arguments | Behaviour |
+|---|---|---|
+| `feeds_list` | none | Returns the list |
+| `feeds_add` | `{"feeds": [{"url", "name", "enabled", "limit"}]}` | Adds or updates by URL; restores a removed feed |
+| `feeds_remove` | `{"urls": ["..."]}` | Marks feeds `removed`; the entries are kept |
+
+The first device to sync with an empty server uploads its list. A device joining later takes the server's list and adds only its own custom feeds. Edits made offline are sent at the next sync.
+
 ## Tech Stack
 
 | Concern | Library |

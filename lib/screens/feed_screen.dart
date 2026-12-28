@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/article.dart';
 import '../providers/feed_provider.dart';
+import '../providers/feed_sync_provider.dart';
 import '../providers/bookmarks_provider.dart';
 import '../providers/article_state_provider.dart';
 import '../services/topic_classifier.dart';
@@ -29,6 +30,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_dismissSnackBar);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(feedSyncProvider.notifier).sync();
+    });
   }
 
   void _dismissSnackBar() {
@@ -73,6 +77,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
   Future<void> _refreshArticles() async {
     setState(() => _hasMoreArticles = true);
+    await ref.read(feedSyncProvider.notifier).sync();
     await ref.read(articlesProvider.notifier).refresh();
   }
 
