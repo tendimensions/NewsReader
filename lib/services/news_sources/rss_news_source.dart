@@ -172,7 +172,7 @@ class RssNewsSource implements INewsSource {
         final url = item.link;
         final title = (item.title?.trim().isNotEmpty ?? false)
             ? decodeHtmlEntities(item.title!)
-            : titleFromText(item.description ?? item.content?.value);
+            : titleFromText(_firstNonBlank(item.description, item.content?.value));
 
         if (url == null || title == null) {
           debugPrint('[RssNewsSource] Skipping item: url=$url, title=$title');
@@ -204,6 +204,11 @@ class RssNewsSource implements INewsSource {
     return articles;
   }
 
+  /// First candidate with visible text, so a blank description does not hide
+  /// a populated content body when deriving a headline.
+  static String? _firstNonBlank(String? a, String? b) =>
+      (a?.trim().isNotEmpty ?? false) ? a : b;
+
   /// Parse Atom feed to Article models
   List<Article> _parseAtomFeed(AtomFeed feed, String feedUrl,
       {String? sourceName}) {
@@ -217,7 +222,7 @@ class RssNewsSource implements INewsSource {
         final url = (links != null && links.isNotEmpty) ? links.first.href : null;
         final title = (entry.title?.trim().isNotEmpty ?? false)
             ? decodeHtmlEntities(entry.title!)
-            : titleFromText(entry.summary ?? entry.content);
+            : titleFromText(_firstNonBlank(entry.summary, entry.content));
 
         if (url == null || title == null) {
           debugPrint('[RssNewsSource] Skipping Atom entry: url=$url, title=$title');

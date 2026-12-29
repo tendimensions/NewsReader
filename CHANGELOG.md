@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1
+
+- Posts with no title and a blank description now get their headline from the full content instead of being dropped, for both RSS and Atom feeds.
+
+---
+
 ## 0.5.0
 
 - Optional feed sync with an MCP server (Settings, off by default). Feeds added, edited or removed on the server show up in the app, and the other way round.
