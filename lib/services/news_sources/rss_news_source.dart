@@ -172,7 +172,8 @@ class RssNewsSource implements INewsSource {
         final url = item.link;
         final title = (item.title?.trim().isNotEmpty ?? false)
             ? decodeHtmlEntities(item.title!)
-            : titleFromText(item.description ?? item.content?.value);
+            : titleFromText(item.description) ??
+                titleFromText(item.content?.value);
 
         if (url == null || title == null) {
           debugPrint('[RssNewsSource] Skipping item: url=$url, title=$title');
@@ -217,7 +218,7 @@ class RssNewsSource implements INewsSource {
         final url = (links != null && links.isNotEmpty) ? links.first.href : null;
         final title = (entry.title?.trim().isNotEmpty ?? false)
             ? decodeHtmlEntities(entry.title!)
-            : titleFromText(entry.summary ?? entry.content);
+            : titleFromText(entry.summary) ?? titleFromText(entry.content);
 
         if (url == null || title == null) {
           debugPrint('[RssNewsSource] Skipping Atom entry: url=$url, title=$title');
